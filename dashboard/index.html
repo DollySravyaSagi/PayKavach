@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PayKavach — Analyst Dashboard</title>
+  <style>
+    :root { --bg: #0b1120; --card: #111827; --border: #1f2937; --text: #f8fafc; --muted: #94a3b8; --blue: #3b82f6; --green: #10b981; --amber: #f59e0b; --red: #ef4444; }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 20px; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+    header h1 { margin: 0; font-size: 22px; }
+    .nav-links a { color: #38bdf8; text-decoration: none; margin-left: 16px; font-weight: 600; font-size: 14px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+    .tab { padding: 10px 16px; border-radius: 8px; background: var(--card); border: 1px solid var(--border); color: var(--muted); cursor: pointer; font-weight: 600; }
+    .tab.active { background: var(--blue); color: white; border-color: var(--blue); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    .kpi-label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
+    .kpi-val { font-size: 26px; font-weight: 700; margin-top: 4px; }
+    .green { color: var(--green); } .amber { color: var(--amber); } .red { color: var(--red); }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    input, select { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border); background: #020617; color: var(--text); margin-bottom: 10px; }
+    button { padding: 10px 16px; border: 0; border-radius: 8px; background: var(--blue); color: white; font-weight: 600; cursor: pointer; }
+    button.secondary { background: #334155; }
+    button.danger { background: var(--red); }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
+    pre { background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 12px; overflow-x: auto; font-size: 12px; }
+    .pill { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+    .pill-allow { background: #064e3b; color: #6ee7b7; }
+    .pill-warn { background: #78350f; color: #fcd34d; }
+    .pill-pause { background: #7c2d12; color: #fdba74; }
+    .pill-block { background: #7f1d1d; color: #fca5a5; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>PayKavach — Analyst Dashboard</h1>
+    <div class="nav-links">
+      <a href="/control" target="_blank">Scenario Control Panel</a>
+      <a href="/docs" target="_blank">API Docs</a>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('risk', this)">1. Risk Monitor</button>
+    <button class="tab" onclick="showTab('trace', this)">2. Freeze Map &amp; Trace (Case 8)</button>
+    <button class="tab" onclick="showTab('refund', this)">3. Safe Refund &amp; Audit (Case 9)</button>
+    <button class="tab" onclick="showTab('rings', this)">4. Scam Rings &amp; 1930 (Case 10)</button>
+  </div>
+
+  <!-- TAB 1: RISK MONITOR -->
+  <div id="tab-risk" class="panel active">
+    <div class="grid">
+      <div class="card">
+        <h3>Test Payment Risk (/score)</h3>
+        <label>Payer VPA</label><input id="s_payer" value="priya@kavdemo" />
+        <label>Payee VPA</label><input id="s_payee" value="kyc-verify@kavdemo" />
+        <label>Amount (INR)</label><input id="s_amount" type="number" value="24999" />
+        <label>Type</label>
+        <select id="s_ptype"><option value="collect">collect</option><option value="pay">pay</option><option value="qr">qr</option></select>
+        <label>Language</label>
+        <select id="s_lang"><option value="en">English (en)</option><option value="te">Telugu (te)</option></select>
+        <label><input type="checkbox" id="s_call" checked style="width:auto" /> On active call (unsaved number)</label>
+        <label><input type="checkbox" id="s_screen" style="width:auto" /> Screen-share active</label>
+        <button onclick="runScore()">Score Payment</button>
+      </div>
+      <div class="card">
+        <h3>Latest Decision</h3>
+        <pre id="scoreOut">Submit a payment or trigger a case from the Control Panel.</pre>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Recent Scored Payments <button class="secondary" style="float:right;padding:6px 12px" onclick="loadScores()">Refresh</button></h3>
+      <table>
+        <thead><tr><th>Payee</th><th>Amount</th><th>Type</th><th>Risk</th><th>Action</th><th>Top Reasons</th></tr></thead>
+        <tbody id="scoreTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 2: FREEZE MAP & TRACE -->
+  <div id="tab-trace" class="panel">
+    <div class="card" style="margin-bottom:16px">
+      <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">
+        <div style="flex:1;min-width:220px">
+          <label>Theft UTR (leave blank to auto-pick from Mock Bank ledger)</label>
+          <input id="t_utr" placeholder="Auto-detect first priya@kavdemo theft UTR" style="margin-bottom:0" />
+        </div>
+        <button onclick="runTrace()">Trace &amp; Place Liens</button>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="card"><div class="kpi-label">Recoverable (Frozen)</div><div class="kpi-val green" id="k_rec">₹0</div></div>
+      <div class="card"><div class="kpi-label">Cashed Out (ATM)</div><div class="kpi-val red" id="k_out">₹0</div></div>
+      <div class="card"><div class="kpi-label">Accounts Frozen</div><div class="kpi-val amber" id="k_acc">0</div></div>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h3>Hop-by-Hop Trail</h3>
+        <table><thead><tr><th>Hop</th><th>From</th><th>To</th><th>Stolen (INR)</th><th>Status</th></tr></thead><tbody id="traceTable"></tbody></table>
+      </div>
+      <div class="card">
+        <h3>Targeted Bank Liens</h3>
+        <pre id="freezeOut">No trace run yet.</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: SAFE REFUND & AUDIT -->
+  <div id="tab-refund" class="panel">
+    <div class="grid">
+      <div class="card">
+        <h3>Maker-Checker Lien Release (Case 9)</h3>
+        <label>Case ID</label><input id="r_case" value="CASE8" />
+        <label>Victim VPA</label><input id="r_victim" value="priya@kavdemo" />
+        <label>Investigator (Maker)</label><input id="r_maker" value="officer1" />
+        <label>Approver (Checker — must differ)</label><input id="r_checker" value="approver2" />
+        <button onclick="runRefund()">Approve &amp; Refund</button>
+        <button class="secondary" onclick="verifyAudit()" style="margin-left:8px">Verify Audit Hash Chain</button>
+      </div>
+      <div class="card">
+        <h3>Refund &amp; Audit Output</h3>
+        <pre id="refundOut">Click Approve &amp; Refund or Verify Audit Hash Chain.</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: SCAM RINGS & 1930 -->
+  <div id="tab-rings" class="panel">
+    <div class="card" style="margin-bottom:16px">
+      <button onclick="loadRings()">Load Scam Rings</button>
+      <button class="secondary" onclick="generateDossier()" style="margin-left:8px">Generate Signed Dossier (RING-001)</button>
+      <button class="danger" onclick="sendTo1930()" style="margin-left:8px">Send to 1930 / NCRP (Mock)</button>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>Detected Rings &amp; Top Operators</h3><pre id="ringsOut">Click Load Scam Rings.</pre></div>
+      <div class="card"><h3>Dossier &amp; Mock 1930 Portal</h3><pre id="ncrpOut">No dossier generated yet.</pre></div>
+    </div>
+  </div>
+
+  <script>
+    function showTab(name, btn) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    async function runScore() {
+      const payload = {
+        payer: document.getElementById('s_payer').value,
+        payee: document.getElementById('s_payee').value,
+        amount: parseFloat(document.getElementById('s_amount').value),
+        ptype: document.getElementById('s_ptype').value,
+        lang: document.getElementById('s_lang').value,
+        on_call: document.getElementById('s_call').checked,
+        caller_saved: !document.getElementById('s_call').checked,
+        screen_share: document.getElementById('s_screen').checked,
+        new_payee: true
+      };
+      const res = await fetch('/score', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+      document.getElementById('scoreOut').textContent = JSON.stringify(await res.json(), null, 2);
+      loadScores();
+    }
+
+    async function loadScores() {
+      const st = await (await fetch('/control/status')).json();
+      const tb = document.getElementById('scoreTable');
+      tb.innerHTML = (st.recent_scores || []).slice().reverse().map(r => `
+        <tr>
+          <td>${r.payee}</td><td>₹${r.amount}</td><td>${r.ptype}</td><td>${r.risk}</td>
+          <td><span class="pill pill-${r.action}">${r.action}</span></td>
+          <td>${(r.reasons || []).join(' • ')}</td>
+        </tr>`).join('');
+    }
+
+    async function runTrace() {
+      let utr = document.getElementById('t_utr').value.trim();
+      if (!utr) {
+        const ledger = await (await fetch('/bank/ledger')).json();
+        if (!ledger.length) { document.getElementById('freezeOut').textContent = 'Ledger empty — run Case 8 theft first.'; return; }
+        utr = ledger[0].utr;
+        document.getElementById('t_utr').value = utr;
+      }
+      const res = await (await fetch('/trace', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ theft_utr: utr, case_id: document.getElementById('r_case').value, apply_liens: true })
+      })).json();
+      if (res.summary) {
+        document.getElementById('k_rec').textContent = '₹' + res.summary.recoverable.toLocaleString('en-IN');
+        document.getElementById('k_out').textContent = '₹' + res.summary.cashed_out.toLocaleString('en-IN');
+        document.getElementById('k_acc').textContent = res.summary.frozen_accounts;
+      }
+      document.getElementById('traceTable').innerHTML = (res.flows || []).map(f => `
+        <tr><td>L${f.hop}</td><td>${f.from}</td><td>${f.to}</td><td>₹${f.stolen.toLocaleString('en-IN')}</td><td>${f.cashed_out ? 'CASHED OUT' : 'TRACED'}</td></tr>`).join('');
+      document.getElementById('freezeOut').textContent = JSON.stringify({ freeze: res.freeze, liens_placed: res.liens_placed }, null, 2);
+    }
+
+    async function runRefund() {
+      const params = new URLSearchParams({
+        case_id: document.getElementById('r_case').value,
+        victim: document.getElementById('r_victim').value,
+        investigator: document.getElementById('r_maker').value,
+        approver: document.getElementById('r_checker').value
+      });
+      const res = await fetch('/bank/refund?' + params.toString(), { method: 'POST' });
+      document.getElementById('refundOut').textContent = JSON.stringify(await res.json(), null, 2);
+    }
+
+    async function verifyAudit() {
+      const res = await (await fetch('/bank/audit/verify')).json();
+      document.getElementById('refundOut').textContent = JSON.stringify(res, null, 2);
+    }
+
+    let lastDossier = null;
+    async function loadRings() {
+      const res = await (await fetch('/rings')).json();
+      document.getElementById('ringsOut').textContent = JSON.stringify(res, null, 2);
+    }
+    async function generateDossier() {
+      lastDossier = await (await fetch('/dossier/RING-001', { method: 'POST' })).json();
+      document.getElementById('ncrpOut').textContent = JSON.stringify(lastDossier, null, 2);
+    }
+    async function sendTo1930() {
+      if (!lastDossier) await generateDossier();
+      const res = await (await fetch('/1930/submit', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ ring_id: lastDossier.ring_id, sha256: lastDossier.sha256, recoverable_inr: 175000 })
+      })).json();
+      document.getElementById('ncrpOut').textContent = JSON.stringify(res, null, 2);
+    }
+
+    loadScores();
+  </script>
+</body>
+</html>

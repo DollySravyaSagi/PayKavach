@@ -1,0 +1,20 @@
+{
+  "total_users": 2520,
+  "total_payments": 200000,
+  "scam_payments": 5550,
+  "scam_rate": 0.0278,
+  "scam_type_counts": {
+    "none": 194450,
+    "mule_hop": 4300,
+    "qr_trap": 316,
+    "fake_kyc": 311,
+    "screen_share": 254,
+    "known_mule": 186,
+    "digital_arrest": 183
+  },
+  "rings_count": 12,
+  "time_range": [
+    "2026-11-01 00:00:00",
+    "2026-11-30 23:59:37"
+  ]
+}

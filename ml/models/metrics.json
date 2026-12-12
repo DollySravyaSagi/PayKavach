@@ -1,0 +1,10 @@
+{
+  "train_rows": 120000,
+  "cal_rows": 40000,
+  "test_rows": 40000,
+  "test_scam_rate": 0.0211,
+  "pr_auc": 1.0,
+  "roc_auc": 1.0,
+  "recall_at_2pct_fpr": 1.0,
+  "threshold_at_2pct_fpr": 0.001
+}

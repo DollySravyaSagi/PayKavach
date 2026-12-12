@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PayKavach — Scenario Control Panel</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 24px; }
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    p.sub { color: #94a3b8; margin: 0 0 20px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    button { padding: 14px 16px; border: 0; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; text-align: left; transition: transform 0.08s ease; }
+    button:active { transform: scale(0.98); }
+    .btn-reset { background: #dc2626; color: white; }
+    .btn-case { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
+    .btn-case:hover { background: #334155; }
+    .btn-trigger { background: #2563eb; color: white; }
+    .btn-trigger:hover { background: #1d4ed8; }
+    .btn-theft { background: #d97706; color: white; }
+    .status-box { background: #020617; border: 1px solid #334155; border-radius: 10px; padding: 16px; font-family: ui-monospace, monospace; font-size: 13px; white-space: pre-wrap; max-height: 360px; overflow-y: auto; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #1e293b; color: #38bdf8; font-size: 12px; margin-right: 8px; }
+  </style>
+</head>
+<body>
+  <h1>PayKavach — Scenario Control Panel</h1>
+  <p class="sub">
+    <span class="badge" id="profileBadge">Profile: Priya (demo)</span>
+    <span class="badge" id="flagBadge">Caller Unknown Flag: OFF</span>
+  </p>
+
+  <div class="grid">
+    <button class="btn-reset" onclick="callApi('POST', '/control/reset')">Reset All (Sandbox + Graph)</button>
+    <button class="btn-trigger" onclick="callApi('POST', '/control/collect', {payer:'priya@kavdemo', payee:'kyc-verify@kavdemo', amount:24999})">Send Collect ₹24,999 (Case 3)</button>
+    <button class="btn-trigger" onclick="callApi('POST', '/control/flag')">Toggle Caller Unknown</button>
+    <button class="btn-theft" onclick="callApi('POST', '/control/run-theft')">Run Theft (Case 8)</button>
+    <button class="btn-trigger" onclick="callApi('POST', '/control/rings')">Seed Rings (Case 10)</button>
+  </div>
+
+  <h3>10 Demo Case Studies</h3>
+  <div class="grid">
+    <button class="btn-case" onclick="callApi('POST', '/control/case/1')">Case 1: Genuine Payment (₹500)</button>
+    <button class="btn-case" onclick="callApi('POST', '/control/case/2')">Case 2: "Scan to Receive" QR Trap</button>
+    <button class="btn-case" onclick="callApi('POST', '/control/case/3')">Case 3: Fake KYC Call + Collect</button>
+    <button class="btn-case" onclick="callApi('POST', '/control/case/4')">Case 4: Screen-Share Scam</button>
+    <button class="btn-case" onclick="callApi('POST', '/control/case/5')">Case 5: Digital Arrest (₹49,000)</button>
+    <button class="btn-case" onclick="callApi('POST', '/control/case/6')">Case 6: Elderly User (Amma)</button>
+    <button class="btn-case" onclick="callApi('POST', '/control/case/7')">Case 7: Known Mule (refund.help)</button>
+    <button class="btn-case" onclick="callApi('POST', '/control/case/8')">Case 8: Theft + Haircut Freeze</button>
+    <button class="btn-case" onclick="callApi('POST', '/control/case/9')">Case 9: Safe Maker-Checker Refund</button>
+    <button class="btn-case" onclick="callApi('POST', '/control/case/10')">Case 10: Ring Attribution + Dossier</button>
+  </div>
+
+  <h3>Live API Output</h3>
+  <div class="status-box" id="output">Ready. Click any button above to drive the PayKavach sandbox.</div>
+
+  <script>
+    async function callApi(method, path, body = null) {
+      const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      if (body) opts.body = JSON.stringify(body);
+      try {
+        const res = await fetch(path, opts);
+        const data = await res.json();
+        document.getElementById('output').textContent = JSON.stringify(data, null, 2);
+        refreshStatus();
+      } catch (err) {
+        document.getElementById('output').textContent = 'Error: ' + err;
+      }
+    }
+
+    async function refreshStatus() {
+      try {
+        const res = await fetch('/control/status');
+        const st = await res.json();
+        document.getElementById('profileBadge').textContent = 'Profile: ' + st.active_profile;
+        document.getElementById('flagBadge').textContent = 'Caller Unknown Flag: ' + (st.caller_unknown_flag ? 'ON' : 'OFF');
+      } catch (_) {}
+    }
+    refreshStatus();
+  </script>
+</body>
+</html>

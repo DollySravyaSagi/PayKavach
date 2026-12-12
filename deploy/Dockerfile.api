@@ -1,0 +1,16 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+
+# Ensure dataset and trained models exist inside the container
+RUN if [ ! -f ml/models/fuse.pkl ]; then \
+      python data/generator.py --payments 100000 --seed 42 && \
+      python ml/train.py; \
+    fi
+
+EXPOSE 8000 9000
